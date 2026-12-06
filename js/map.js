@@ -109,7 +109,7 @@ export function initializeMap(leaflet, mapElement) {
     zoomOutTitle: "축소",
   }).addTo(map);
 
-  // 타일(200) 위, 일반 오버레이(400)와 향후 기관 마커(600) 아래에 표시한다.
+  // 타일(200) 위, 일반 오버레이(400)와 기관 마커(600) 아래에 표시한다.
   const maskPane = map.createPane("boundaryMask");
   maskPane.style.zIndex = "350";
   maskPane.style.pointerEvents = "none";
@@ -126,14 +126,18 @@ export function initializeMap(leaflet, mapElement) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
-  function addBoundaries(data) {
+  function setOverviewBounds(bounds, fitOverview = true) {
+    overviewBounds = bounds;
+    updateViewLimits(fitOverview);
+  }
+
+  function addBoundaries(data, fitToBoundary = true) {
     const { bounds, layers } = createBoundaryLayers(leaflet, data);
     const stillAtInitialView = map.getZoom() === map.getMinZoom() && map.getCenter().equals(initialCenter, 0.005);
     layers.addTo(map);
-    overviewBounds = bounds;
-    updateViewLimits(stillAtInitialView);
+    if (fitToBoundary) setOverviewBounds(bounds, stillAtInitialView);
     map.attributionControl.addAttribution(boundaryAttribution);
   }
 
-  return { tiles, resetView, addBoundaries };
+  return { map, tiles, resetView, addBoundaries, setOverviewBounds };
 }

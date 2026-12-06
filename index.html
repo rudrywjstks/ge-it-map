@@ -31,16 +31,11 @@
         <noscript><p class="map-status">지도를 보려면 JavaScript를 활성화해 주세요.</p></noscript>
       </div>
       <p id="boundary-status" class="boundary-status" role="status" hidden>경기도 경계를 불러오지 못했습니다. 기본 지도를 표시합니다.</p>
+      <p id="fixture-notice" class="boundary-status" hidden>가상 기관 데이터 미리보기</p>
 
       <div class="legend" role="group" aria-labelledby="legend-title">
         <h3 id="legend-title">전보 급지</h3>
-        <ul>
-          <li class="grade-one">1급지</li>
-          <li class="grade-two">2급지</li>
-          <li class="grade-three">3급지</li>
-          <li class="grade-exempt">비적용</li>
-          <li class="grade-unknown">미확인</li>
-        </ul>
+        <ul id="grade-filters"></ul>
       </div>
     </section>
 

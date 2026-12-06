@@ -183,14 +183,23 @@ body, h1, h2, h3, p {
   color: var(--muted);
 }
 
-.legend li {
+.grade-filter {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  min-height: 2.1rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.legend li::before {
+.grade-filter:not([value="all"])::before {
   content: "";
   width: 0.65rem;
   height: 0.65rem;
@@ -198,11 +207,66 @@ body, h1, h2, h3, p {
   background: var(--grade-color);
 }
 
+.grade-filter:hover,
+.grade-filter[aria-pressed="true"] {
+  background: var(--page);
+}
+
+.grade-filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.grade-filter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .grade-one { --grade-color: #2563c4; }
 .grade-two { --grade-color: #b84e0b; }
 .grade-three { --grade-color: #c33143; }
 .grade-exempt { --grade-color: #763caa; }
 .grade-unknown { --grade-color: #657380; }
+
+.institution-marker-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--grade-color);
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(21 43 44 / 35%);
+  font: 700 12px/1 system-ui, "Malgun Gothic", sans-serif;
+}
+
+.institution-marker > div {
+  height: 100%;
+}
+
+.institution-marker-name {
+  position: absolute;
+  inset-block-start: calc(100% + 3px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: clamp(8rem, 30vw, 11rem);
+  padding: 0 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--surface);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  font: 650 12px/1.45 system-ui, "Malgun Gothic", sans-serif;
+  text-align: center;
+  pointer-events: auto;
+}
 
 .details-panel p {
   margin: 0 1.15rem 1.15rem;

@@ -1,10 +1,19 @@
 import { initializeMap } from "./map.js";
 import { loadInstitutions } from "./data.js";
+import { initializeGradeFilter, initializeInstitutionMarkers } from "./markers.js";
 
 const mapElement = document.querySelector("#map");
 const mapStatus = document.querySelector("#map-status");
 const boundaryStatus = document.querySelector("#boundary-status");
 const resetButton = document.querySelector("#map-reset");
+const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
+  new URLSearchParams(window.location.search).get("fixture") === "1";
+const fixtureUrl = localPreview ? new URL("../tests/fixtures/institutions-test.xlsx", import.meta.url) : undefined;
+let markerLayer;
+let setOverviewBounds;
+
+document.querySelector("#fixture-notice").hidden = !localPreview;
+initializeGradeFilter(document.querySelector("#grade-filters"), grade => markerLayer?.setGrade(grade));
 
 async function loadBoundaries(addBoundaries) {
   try {
@@ -23,7 +32,9 @@ if (window.L) {
   mapStatus.textContent = "지도를 불러오는 중입니다.";
   mapStatus.hidden = false;
 
-  const { tiles, resetView, addBoundaries } = initializeMap(window.L, mapElement);
+  const { map, tiles, resetView, addBoundaries, setOverviewBounds: updateOverview } = initializeMap(window.L, mapElement);
+  markerLayer = initializeInstitutionMarkers(window.L, map);
+  setOverviewBounds = updateOverview;
   resetButton.addEventListener("click", resetView);
   resetButton.disabled = false;
 
@@ -37,16 +48,23 @@ if (window.L) {
     }
   });
 
-  loadBoundaries(addBoundaries);
+  loadBoundaries(data => addBoundaries(data, !localPreview));
 } else {
   mapStatus.textContent = "지도 기능을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.";
   mapStatus.hidden = false;
 }
 
-loadInstitutions().then(({ institutions, issues, rejectedRows }) => {
+loadInstitutions(fixtureUrl).then(({ institutions, issues, rejectedRows }) => {
   const mapEligible = institutions.filter(institution => institution.mapEligible).length;
   console.info(`[GE-IT MAP] 기관정보 로딩 완료 · 기관 ${institutions.length}건 · 지도 대상 ${mapEligible}건 · 제외 ${rejectedRows}행 · 검증 사항 ${issues.length}건`);
   if (issues.length) console.table(issues);
+  if (!markerLayer) return;
+
+  const bounds = markerLayer.setInstitutions(institutions);
+  if (localPreview && bounds.isValid()) {
+    // 가상 좌표는 경기도 밖에 있으므로 로컬 미리보기의 지도 범위만 조정한다.
+    setOverviewBounds(bounds.pad(0.16));
+  }
 }).catch(error => {
   console.warn(`[GE-IT MAP] 기관정보 로딩 실패 · ${error.message}`);
 });
