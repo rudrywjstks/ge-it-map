@@ -9,6 +9,7 @@
   color: var(--ink);
   background: var(--page);
   line-height: 1.5;
+  scrollbar-gutter: stable;
 }
 
 *, *::before, *::after {
@@ -72,7 +73,8 @@ body, h1, h2, h3, p {
   font-weight: 700;
 }
 
-.map-heading {
+.map-heading,
+.details-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -115,6 +117,7 @@ body, h1, h2, h3, p {
 }
 
 #map {
+  isolation: isolate;
   height: 65vh;
   height: clamp(25rem, calc(100dvh - 14rem), 49rem);
   background: #e4eeec;
@@ -130,6 +133,113 @@ body, h1, h2, h3, p {
   background: rgb(255 255 255 / 95%);
   max-width: 100%;
   text-align: right;
+}
+
+.map-options {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 0.65rem;
+  inset-inline-end: 0.65rem;
+  display: grid;
+  justify-items: end;
+  gap: 0.4rem;
+  width: min(18rem, calc(100% - 3.75rem));
+  pointer-events: none;
+}
+
+.direct-institutions,
+.institution-picker {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(21 43 44 / 12%);
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+.direct-institutions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.direct-institutions input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.institution-picker {
+  width: 100%;
+  padding: 0.45rem;
+}
+
+.institution-picker-heading,
+.institution-picker-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.institution-picker-heading {
+  padding-inline: 0.4rem;
+}
+
+.institution-picker-heading h3 {
+  font-size: inherit;
+}
+
+.institution-picker ul {
+  max-height: min(14rem, 40vh);
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.institution-picker button {
+  border: 0;
+  border-radius: 0.35rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.institution-picker-close {
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+}
+
+.institution-picker-choice {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.institution-picker button:hover,
+.institution-picker button:focus-visible {
+  background: var(--page);
+}
+
+.institution-picker button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.institution-picker-grade {
+  border: 1px solid var(--grade-color);
+  border-radius: 0.3rem;
+  padding-inline: 0.3rem;
+  color: var(--grade-color);
+  white-space: nowrap;
 }
 
 .boundary-status {
@@ -207,9 +317,18 @@ body, h1, h2, h3, p {
   background: var(--grade-color);
 }
 
+.grade-filter::after {
+  content: "✓" / "";
+  opacity: 0;
+}
+
 .grade-filter:hover,
 .grade-filter[aria-pressed="true"] {
   background: var(--page);
+}
+
+.grade-filter[aria-pressed="true"]::after {
+  opacity: 1;
 }
 
 .grade-filter[aria-pressed="true"] {
@@ -227,27 +346,83 @@ body, h1, h2, h3, p {
 .grade-three { --grade-color: #c33143; }
 .grade-exempt { --grade-color: #763caa; }
 .grade-unknown { --grade-color: #657380; }
+.grade-mixed { --grade-color: #293c43; }
 
-.institution-marker-badge {
-  display: grid;
-  place-items: center;
+.institution-marker-button {
+  display: block;
+  position: relative;
   width: 100%;
   height: 100%;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--grade-color);
-  color: #fff;
-  box-shadow: 0 1px 4px rgb(21 43 44 / 35%);
-  font: 700 12px/1 system-ui, "Malgun Gothic", sans-serif;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
-.institution-marker > div {
-  height: 100%;
+.institution-marker-button:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 0.45rem;
+}
+
+.institution-pin {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px rgb(21 43 44 / 32%));
+}
+
+/* Leaflet assigns sibling marker stacking order through inline z-index. */
+.institution-marker:has([aria-current="true"]) {
+  z-index: 99998 !important;
+}
+
+.institution-marker:focus-within {
+  z-index: 99999 !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .institution-marker:has(.is-hovered) {
+    z-index: 100000 !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .institution-pin {
+    transition: transform 180ms ease-out;
+  }
+
+  .institution-marker-button.is-hovered .institution-pin {
+    transform: translateX(-50%) scale(1.2);
+  }
+}
+
+.institution-pin path {
+  fill: var(--grade-color);
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.institution-pin circle,
+.institution-pin text {
+  fill: #fff;
+}
+
+.institution-pin text {
+  font: 750 10px/1 system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .institution-marker-name {
   position: absolute;
-  inset-block-start: calc(100% + 3px);
+  inset-block-start: calc(100% + 4px);
   inset-inline-start: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -268,7 +443,11 @@ body, h1, h2, h3, p {
   pointer-events: auto;
 }
 
-.details-panel p {
+.institution-marker-button[aria-current="true"] .institution-marker-name {
+  outline: 2px solid var(--accent);
+}
+
+#details-empty {
   margin: 0 1.15rem 1.15rem;
   padding: 0.9rem 1rem;
   border-radius: 0.6rem;
@@ -277,6 +456,64 @@ body, h1, h2, h3, p {
   font-size: 0.92rem;
   line-height: 1.7;
   word-break: keep-all;
+}
+
+#details-content {
+  padding: 0 1.15rem 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+#details-content h3 {
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.details-summary,
+.details-fields {
+  display: grid;
+  margin-block: 0.9rem;
+}
+
+.details-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.details-summary > div {
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.4rem;
+  background: var(--page);
+}
+
+.details-panel dt,
+.details-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.details-panel dd {
+  margin-inline-start: 0;
+}
+
+.details-summary dd {
+  font-weight: 750;
+}
+
+.details-grade {
+  color: var(--grade-color);
+}
+
+.details-fields > div {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 34%) minmax(0, 1fr);
+  gap: 0.55rem;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.details-fields a {
+  color: var(--accent);
 }
 
 .site-footer {

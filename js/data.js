@@ -61,7 +61,7 @@ function logicalValue(value) {
   return null;
 }
 
-function websiteUrl(value) {
+export function websiteUrl(value) {
   const input = text(value);
   if (!input || !/^https?:\/\//i.test(input)) return null;
   try {

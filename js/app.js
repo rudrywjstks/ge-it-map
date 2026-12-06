@@ -1,19 +1,25 @@
 import { initializeMap } from "./map.js";
 import { loadInstitutions } from "./data.js";
 import { initializeGradeFilter, initializeInstitutionMarkers } from "./markers.js";
+import { initializeInstitutionDetails } from "./details.js";
 
 const mapElement = document.querySelector("#map");
 const mapStatus = document.querySelector("#map-status");
 const boundaryStatus = document.querySelector("#boundary-status");
 const resetButton = document.querySelector("#map-reset");
+const directInstitutions = document.querySelector("#direct-institutions");
+const params = new URLSearchParams(window.location.search);
 const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
-  new URLSearchParams(window.location.search).get("fixture") === "1";
-const fixtureUrl = localPreview ? new URL("../tests/fixtures/institutions-test.xlsx", import.meta.url) : undefined;
+  params.get("fixture") === "1";
+const fixtureName = params.get("scenario") === "colocated" ? "institutions-colocated-test.xlsx" : "institutions-test.xlsx";
+const fixtureUrl = localPreview ? new URL(`../tests/fixtures/${fixtureName}`, import.meta.url) : undefined;
 let markerLayer;
 let setOverviewBounds;
 
 document.querySelector("#fixture-notice").hidden = !localPreview;
-initializeGradeFilter(document.querySelector("#grade-filters"), grade => markerLayer?.setGrade(grade));
+initializeGradeFilter(document.querySelector("#grade-filters"), grades => markerLayer?.setGrades(grades));
+const showInstitution = initializeInstitutionDetails(document.querySelector("#institution-details"), () => markerLayer?.clearSelection(true));
+mapElement.addEventListener("institutionselect", event => showInstitution(event.detail.institution));
 
 async function loadBoundaries(addBoundaries) {
   try {
@@ -33,7 +39,10 @@ if (window.L) {
   mapStatus.hidden = false;
 
   const { map, tiles, resetView, addBoundaries, setOverviewBounds: updateOverview } = initializeMap(window.L, mapElement);
-  markerLayer = initializeInstitutionMarkers(window.L, map);
+  markerLayer = initializeInstitutionMarkers(window.L, map, document.querySelector("#institution-picker"));
+  directInstitutions.checked = false;
+  directInstitutions.disabled = false;
+  directInstitutions.addEventListener("change", () => markerLayer.setShowDirectInstitutions(directInstitutions.checked));
   setOverviewBounds = updateOverview;
   resetButton.addEventListener("click", resetView);
   resetButton.disabled = false;
