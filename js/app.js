@@ -1,4 +1,5 @@
 import { initializeMap } from "./map.js";
+import { loadInstitutions } from "./data.js";
 
 const mapElement = document.querySelector("#map");
 const mapStatus = document.querySelector("#map-status");
@@ -41,3 +42,11 @@ if (window.L) {
   mapStatus.textContent = "지도 기능을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.";
   mapStatus.hidden = false;
 }
+
+loadInstitutions().then(({ institutions, issues, rejectedRows }) => {
+  const mapEligible = institutions.filter(institution => institution.mapEligible).length;
+  console.info(`[GE-IT MAP] 기관정보 로딩 완료 · 기관 ${institutions.length}건 · 지도 대상 ${mapEligible}건 · 제외 ${rejectedRows}행 · 검증 사항 ${issues.length}건`);
+  if (issues.length) console.table(issues);
+}).catch(error => {
+  console.warn(`[GE-IT MAP] 기관정보 로딩 실패 · ${error.message}`);
+});
