@@ -328,7 +328,7 @@ body, h1, h2, h3, p {
   border: 1px solid var(--grade-color);
   border-radius: 0.3rem;
   padding-inline: 0.3rem;
-  color: var(--grade-color);
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -399,12 +399,19 @@ body, h1, h2, h3, p {
   cursor: pointer;
 }
 
-.grade-filter:not([value="all"])::before {
+.grade-filter:not([value="all"])::before,
+.details-grade::before {
   content: "";
+  display: inline-block;
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
   background: var(--grade-color);
+}
+
+.grade-filter.grade-unknown::before,
+.details-grade.grade-unknown::before {
+  outline: 1px solid var(--muted);
 }
 
 .grade-filter::after {
@@ -431,11 +438,11 @@ body, h1, h2, h3, p {
   outline-offset: 2px;
 }
 
-.grade-one { --grade-color: #2563c4; }
-.grade-two { --grade-color: #b84e0b; }
-.grade-three { --grade-color: #c33143; }
-.grade-exempt { --grade-color: #763caa; }
-.grade-unknown { --grade-color: #657380; }
+.grade-one { --grade-color: #0F52A2; }
+.grade-two { --grade-color: #0C8944; }
+.grade-three { --grade-color: #ED1F23; }
+.grade-exempt { --grade-color: #8963B8; }
+.grade-unknown { --grade-color: #9299A3; }
 .grade-mixed { --grade-color: #293c43; }
 
 .institution-marker-button {
@@ -512,6 +519,13 @@ body, h1, h2, h3, p {
   font: 750 10px/1 system-ui, sans-serif;
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+.institution-pin text {
+  paint-order: stroke;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  stroke-linejoin: round;
 }
 
 .institution-type-legend {
@@ -611,7 +625,11 @@ body, h1, h2, h3, p {
 }
 
 .details-grade {
-  color: var(--grade-color);
+  color: var(--ink);
+}
+
+.details-grade::before {
+  margin-inline-end: 0.4rem;
 }
 
 .details-fields > div {
