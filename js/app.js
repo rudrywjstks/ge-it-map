@@ -1,6 +1,6 @@
 import { initializeMap } from "./map.js";
 import { loadInstitutions } from "./data.js";
-import { initializeGradeFilter, initializeInstitutionMarkers } from "./markers.js";
+import { initializeGradeFilter, initializeInstitutionMarkers, initializeInstitutionTypeLegend } from "./markers.js";
 import { initializeInstitutionDetails } from "./details.js";
 
 const mapElement = document.querySelector("#map");
@@ -9,17 +9,22 @@ const boundaryStatus = document.querySelector("#boundary-status");
 const resetButton = document.querySelector("#map-reset");
 const directInstitutions = document.querySelector("#direct-institutions");
 const params = new URLSearchParams(window.location.search);
-const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
-  params.get("fixture") === "1";
-const fixtureName = params.get("scenario") === "colocated" ? "institutions-colocated-test.xlsx" : "institutions-test.xlsx";
+const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+const localPreview = localHost && params.get("fixture") === "1";
+const fixtureScenarios = new Map([
+  ["colocated", "institutions-colocated-test.xlsx"],
+  ["types", "institutions-types-test.xlsx"],
+]);
+const fixtureName = fixtureScenarios.get(params.get("scenario")) ?? "institutions-test.xlsx";
 const fixtureUrl = localPreview ? new URL(`../tests/fixtures/${fixtureName}`, import.meta.url) : undefined;
 let markerLayer;
 let setOverviewBounds;
 
 document.querySelector("#fixture-notice").hidden = !localPreview;
 initializeGradeFilter(document.querySelector("#grade-filters"), grades => markerLayer?.setGrades(grades));
-const showInstitution = initializeInstitutionDetails(document.querySelector("#institution-details"), () => markerLayer?.clearSelection(true));
-mapElement.addEventListener("institutionselect", event => showInstitution(event.detail.institution));
+initializeInstitutionTypeLegend(document.querySelector("#institution-type-legend"));
+const details = initializeInstitutionDetails(document.querySelector("#institution-details"), () => markerLayer?.clearSelection(true));
+mapElement.addEventListener("institutionselect", event => details.showInstitution(event.detail.institution));
 
 async function loadBoundaries(addBoundaries) {
   try {
@@ -39,6 +44,11 @@ if (window.L) {
   mapStatus.hidden = false;
 
   const { map, tiles, resetView, addBoundaries, setOverviewBounds: updateOverview } = initializeMap(window.L, mapElement);
+  if (localHost && params.get("coords") === "1") {
+    import("./coordinates.js").then(({ enableCoordinatePicker }) => enableCoordinatePicker(map, window.L)).catch(error => {
+      console.warn("좌표 추출 기능을 불러오지 못했습니다.", error);
+    });
+  }
   markerLayer = initializeInstitutionMarkers(window.L, map, document.querySelector("#institution-picker"));
   directInstitutions.checked = false;
   directInstitutions.disabled = false;
@@ -69,6 +79,7 @@ loadInstitutions(fixtureUrl).then(({ institutions, issues, rejectedRows }) => {
   if (issues.length) console.table(issues);
   if (!markerLayer) return;
 
+  details.setInstitutions(institutions);
   const bounds = markerLayer.setInstitutions(institutions);
   if (localPreview && bounds.isValid()) {
     // 가상 좌표는 경기도 밖에 있으므로 로컬 미리보기의 지도 범위만 조정한다.

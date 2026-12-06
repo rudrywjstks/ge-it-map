@@ -9,6 +9,14 @@ const districtSizes = [
 ];
 const unknown = "미확인";
 const notApplicable = "해당 없음";
+const mapSearchUrls = {
+  naver: "https://map.naver.com/p/search/",
+  kakao: "https://map.kakao.com/link/search/",
+};
+
+function nameKey(name) {
+  return name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
 
 function hasPopulation(population) {
   return Number.isSafeInteger(population) && population >= 0;
@@ -25,15 +33,40 @@ export function initializeInstitutionDetails(panel, onClose) {
   const close = panel.querySelector("#details-close");
   const empty = panel.querySelector("#details-empty");
   const content = panel.querySelector("#details-content");
+  const mapLinks = content.querySelectorAll("[data-map-service]");
+  const addressOption = content.querySelector("#details-map-address");
+  const includeAddress = addressOption.querySelector("input");
   const fields = Object.fromEntries([...content.querySelectorAll("[data-detail]")]
     .map(element => [element.dataset.detail, element]));
+  const nameCounts = new Map();
+  let selectedInstitution;
+
+  function setInstitutions(institutions) {
+    nameCounts.clear();
+    for (const institution of institutions) {
+      const key = nameKey(institution.name);
+      nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  function updateMapLinks() {
+    if (!selectedInstitution) return;
+    const { name, address } = selectedInstitution;
+    const query = includeAddress.checked && address ? `${name} ${address}` : name;
+    const search = encodeURIComponent(query);
+    for (const link of mapLinks) {
+      link.href = `${mapSearchUrls[link.dataset.mapService]}${search}`;
+    }
+  }
 
   close.addEventListener("click", onClose);
+  includeAddress.addEventListener("change", updateMapLinks);
   panel.addEventListener("keydown", event => {
     if (event.key === "Escape" && !content.hidden) onClose();
   });
 
-  return function showInstitution(institution) {
+  function showInstitution(institution) {
+    selectedInstitution = institution;
     empty.hidden = Boolean(institution);
     close.hidden = content.hidden = !institution;
     if (!institution) return;
@@ -63,9 +96,15 @@ export function initializeInstitutionDetails(panel, onClose) {
       fields.website.replaceChildren(link);
     }
 
+    addressOption.hidden = !institution.address;
+    includeAddress.checked = Boolean(institution.address && nameCounts.get(nameKey(institution.name)) > 1);
+    updateMapLinks();
+
     heading.focus({ preventScroll: true });
     if (window.matchMedia("(max-width: 48rem)").matches) {
       panel.scrollIntoView({ block: "start" });
     }
-  };
+  }
+
+  return { showInstitution, setInstitutions };
 }

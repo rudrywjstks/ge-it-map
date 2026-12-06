@@ -17,6 +17,7 @@ const headers = {
   홈페이지: "website",
   통계기준일: "referenceDate",
   데이터출처: "source",
+  표시명: "displayName",
 };
 const requiredHeaders = ["기관코드", "기관명", "기관유형", "기본표시"];
 const fieldLabels = Object.fromEntries(Object.entries(headers).map(([label, field]) => [field, label]));
@@ -149,6 +150,7 @@ function normalizeRow(values, report, sheetJs, date1904) {
 
   return {
     code, name, type, grade, defaultVisible,
+    displayName: read("displayName", text, "표시명을 텍스트로 입력해 주세요."),
     address: read("address", text, "도로명주소를 텍스트로 입력해 주세요."),
     latitude, longitude,
     district: read("district", text, "관할지역을 텍스트로 입력해 주세요."),

@@ -50,6 +50,10 @@
         <h3 id="legend-title">전보 급지</h3>
         <ul id="grade-filters"></ul>
       </div>
+      <div class="legend institution-type-legend" role="group" aria-labelledby="institution-type-title">
+        <h3 id="institution-type-title">기관 유형</h3>
+        <ul id="institution-type-legend"></ul>
+      </div>
     </section>
 
     <aside id="institution-details" class="panel details-panel" aria-labelledby="details-title">
@@ -73,6 +77,16 @@
           <div><dt>통계기준일</dt><dd data-detail="referenceDate"></dd></div>
           <div><dt>데이터출처</dt><dd data-detail="source"></dd></div>
         </dl>
+        <section class="details-external-maps" aria-labelledby="details-external-maps-title">
+          <h3 id="details-external-maps-title">외부 지도에서 보기</h3>
+          <div class="external-map-links">
+            <a class="external-map-link external-map-naver" data-map-service="naver" target="_blank" rel="noopener noreferrer" aria-label="네이버 지도에서 검색 (새 탭)">네이버 지도 <span aria-hidden="true">↗</span></a>
+            <a class="external-map-link external-map-kakao" data-map-service="kakao" target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 검색 (새 탭)">카카오맵 <span aria-hidden="true">↗</span></a>
+          </div>
+          <label id="details-map-address" class="external-map-address" hidden>
+            <input type="checkbox" autocomplete="off"> 주소 함께 검색
+          </label>
+        </section>
         <p class="details-note">관할지역 규모는 주민등록인구에 따른 프로젝트 자체 분류입니다. 공식 기관 규모나 실제 업무 강도와는 별개입니다.</p>
       </div>
     </aside>

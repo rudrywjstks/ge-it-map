@@ -10,6 +10,12 @@ const gradeByValue = new Map(grades.map(grade => [grade.value, grade]));
 const pinSize = [24, 32];
 const touchSize = 44;
 const svgNamespace = "http://www.w3.org/2000/svg";
+const pinShapes = {
+  교육지원청: { path: "M12 32C9 27 1 19.5 1 12a11 11 0 0 1 22 0c0 7.5-8 15-11 20Z", anchorY: 32, badgeY: 12 },
+  본청: { path: "M2 2H22V22H18L12 32L6 22H2Z", anchorY: 32, badgeY: 12 },
+  직속기관: { path: "M12 3L23 16L12 29L1 16Z", anchorY: 16, badgeY: 16 },
+  "혼합 그룹": { path: "M7 2H17L22 9V21L12 32L2 21V9Z", anchorY: 32, badgeY: 14 },
+};
 
 export function getGrade(value) {
   return gradeByValue.get(value) ?? gradeByValue.get("미확인");
@@ -50,7 +56,7 @@ export function initializeGradeFilter(list, onChange) {
   }
 }
 
-function createPin(count) {
+function createPin(shape, count) {
   const svg = document.createElementNS(svgNamespace, "svg");
   svg.setAttribute("class", "institution-pin");
   svg.setAttribute("viewBox", "0 0 24 32");
@@ -58,20 +64,20 @@ function createPin(count) {
   svg.setAttribute("height", pinSize[1]);
   svg.setAttribute("aria-hidden", "true");
 
-  const shape = document.createElementNS(svgNamespace, "path");
-  shape.setAttribute("d", "M12 32C9 27 1 19.5 1 12a11 11 0 0 1 22 0c0 7.5-8 15-11 20Z");
-  svg.append(shape);
+  const outline = document.createElementNS(svgNamespace, "path");
+  outline.setAttribute("d", shape.path);
+  svg.append(outline);
 
   if (count === 1) {
     const dot = document.createElementNS(svgNamespace, "circle");
     dot.setAttribute("cx", "12");
-    dot.setAttribute("cy", "12");
+    dot.setAttribute("cy", shape.badgeY);
     dot.setAttribute("r", "3.2");
     svg.append(dot);
   } else {
     const number = document.createElementNS(svgNamespace, "text");
     number.setAttribute("x", "12");
-    number.setAttribute("y", "12");
+    number.setAttribute("y", shape.badgeY);
     number.textContent = String(count);
     svg.append(number);
   }
@@ -79,13 +85,26 @@ function createPin(count) {
   return svg;
 }
 
+export function initializeInstitutionTypeLegend(list) {
+  for (const [type, shape] of Object.entries(pinShapes)) {
+    const item = document.createElement("li");
+    const pin = createPin(shape, type === "혼합 그룹" ? 2 : 1);
+    pin.setAttribute("class", "institution-type-symbol");
+    item.append(pin, type);
+    list.append(item);
+  }
+}
+
 function createMarker(leaflet, institutions, pickerId, activate) {
   const first = institutions[0];
   const count = institutions.length;
   const grade = getGrade(first.grade);
   const color = institutions.every(institution => institution.grade === first.grade) ? grade.style : "grade-mixed";
-  const caption = count === 1 ? first.name : `${first.name} 외 ${count - 1}곳`;
-  const accessibleName = count === 1 ? `${first.name} (${grade.label})` : `${caption}, 같은 위치의 기관 ${count}곳 보기`;
+  const type = institutions.every(institution => institution.type === first.type) ? first.type : "혼합 그룹";
+  const shape = pinShapes[type];
+  const caption = institutions.map(institution => institution.displayName || institution.name).join(" · ");
+  const accessibleName = count === 1 ? `${first.name} (${grade.label})` :
+    `같은 위치의 기관 ${count}곳 보기 (${institutions.map(institution => institution.name).join(", ")})`;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "institution-marker-button";
@@ -98,7 +117,9 @@ function createMarker(leaflet, institutions, pickerId, activate) {
   name.className = "institution-marker-name";
   name.textContent = caption;
   name.title = accessibleName;
-  button.append(createPin(count), name);
+  const pin = createPin(shape, count);
+  pin.style.setProperty("--pin-anchor-y", `${shape.anchorY}px`);
+  button.append(pin, name);
   leaflet.DomEvent.disableClickPropagation(button);
   button.addEventListener("pointerenter", event => button.classList.toggle("is-hovered", event.pointerType === "mouse"));
   button.addEventListener("pointerleave", () => button.classList.remove("is-hovered"));
@@ -112,8 +133,8 @@ function createMarker(leaflet, institutions, pickerId, activate) {
       className: `institution-marker ${color}`,
       html: button,
       iconSize: [touchSize, touchSize],
-      // 핀 SVG의 하단 중앙을 터치 영역의 하단 중앙에 맞춘다.
-      iconAnchor: [touchSize / 2, touchSize],
+      // SVG 내부의 꼭짓점 또는 중심을 터치 영역 기준의 지도 좌표에 맞춘다.
+      iconAnchor: [touchSize / 2, touchSize - pinSize[1] + shape.anchorY],
     }),
   });
 }
